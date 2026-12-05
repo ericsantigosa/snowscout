@@ -60,6 +60,20 @@ class ReportParserTest(unittest.TestCase):
         self.assertEqual(r["col"], {"g": [1, 2], "k": [1, 1], "r": [1, 1]})
         self.assertEqual((r["lifts"], r["slopes"], r["km"], r["depth"]), ([9, 10], [3, 4], [14, 14], [200, 280]))
 
+    def test_pirineu365_infoneu_season_report(self):
+        # Dec 2026: the winter report type is "Infoneu"; is_open is true before slopes open
+        def data(open_slopes):
+            return json.dumps({"data": {
+                "is_open": True, "is_winter": True, "report_type": "Infoneu",
+                "skislopes": {"stats": {"open": open_slopes, "total": 2},
+                              "items": [{"type": "Blava", "is_open": open_slopes > 0}, {"type": "Negra", "is_open": False}]}}})
+        r = rp.parse_pirineu365(data(1))
+        self.assertTrue(r["open"])
+        self.assertEqual(r["col"], {"b": [1, 1], "k": [0, 1]})
+        closed = rp.parse_pirineu365(data(0))
+        self.assertFalse(closed["open"])
+        self.assertEqual(closed["slopes"], [0, 2])
+
     def test_pirineu365_summer_mode_is_closed(self):
         r = rp.parse_pirineu365(json.dumps({"data": {"is_open": True, "is_winter": False, "report_type": "Infostiu"}}))
         self.assertFalse(r["open"])

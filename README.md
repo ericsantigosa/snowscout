@@ -4,7 +4,8 @@ Snowfall rankings and alerts for Pyrenees ski resorts (Catalonia, Andorra, Frenc
 built for a Pebble Time 2.
 
 - `backend/snowscout.py` runs once a day on GitHub Actions (06:23 UTC, with backup slots at
-  07:53 and 09:23 that skip if the morning run happened; GitHub drops some scheduled runs).
+  12:23 and 18:23 that skip if the day's run happened; GitHub starts scheduled runs 7-13 h
+  late and sometimes drops a day).
   It pulls hourly snowfall from five
   Open-Meteo models (ECMWF IFS, ICON, Météo-France, GFS, UKMO) at each resort's mid-mountain
   altitude, takes the model median, and publishes `data.json` to GitHub Pages.
@@ -63,6 +64,8 @@ one 66-byte-per-resort blob and sends it to the watch, which caches it in persis
 - **Detail**: Select on a resort shows 7-day snowfall bars, the 72 h model range, depth,
   min temperature and freezing level, an avalanche danger badge (European colours) and a cam
   tag; Up/Down step through the board.
+- **Webcam**: Select on the detail opens the resort's webcam; the backlight stays on while it is
+  shown (up to 3 min after the last button press).
 - **Settings** (gear in the Pebble phone app, built with Clay): first board, favourites (pinned
   on top), hidden resorts.
 

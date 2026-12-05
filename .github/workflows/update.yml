@@ -2,12 +2,12 @@ name: update
 
 on:
   schedule:
-    # one refresh a day, after the 00 UTC model runs are out. GitHub drops scheduled runs under
-    # load (2 of ~5 ran overnight on 2026-10-31), so two later slots retry; they skip when the
-    # morning run already happened (--skip-if-newer below).
+    # one refresh a day, after the 00 UTC model runs are out. GitHub runs these 7-13 h late and
+    # sometimes drops a day (Nov-Dec 2026), so the backup slots are spread over the day; they
+    # skip when the day's refresh already happened (--skip-if-newer below).
     - cron: "23 6 * * *"
-    - cron: "53 7 * * *"
-    - cron: "23 9 * * *"
+    - cron: "23 12 * * *"
+    - cron: "23 18 * * *"
   workflow_dispatch:
     inputs:
       telegram_test:
@@ -52,7 +52,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = schedule ]; then skip="--skip-if-newer 12"; fi
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then skip="--skip-if-newer 16"; fi
           python3 backend/snowscout.py --out site $skip
 
       # runs even if the alert failed, so the watch still gets fresh data

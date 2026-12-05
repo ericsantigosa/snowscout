@@ -3,10 +3,12 @@
 
 #define BAND_H 44
 #define PALETTE_SIZE 16
+#define LIGHT_MAX_MS (3 * 60 * 1000)  // backlight stays on this long after the last button press
 
 static Window *s_window;
 static Layer *s_canvas;
 static GBitmap *s_bitmap;
+static AppTimer *s_light_timer;
 static char s_name[NAME_BYTES + 1];
 static int s_index;
 static int s_len;            // bytes of pixel data announced by the phone
@@ -18,6 +20,27 @@ static char s_error[32];
 static void text(GContext *ctx, const char *s, const char *font_key, GRect box, GTextAlignment align) {
   graphics_draw_text(ctx, s, fonts_get_system_font(font_key), box,
                      GTextOverflowModeTrailingEllipsis, align, NULL);
+}
+
+// Keep the backlight on while a webcam is on screen, back to automatic after LIGHT_MAX_MS
+static void light_auto(void *ctx) {
+  s_light_timer = NULL;
+  light_enable(false);
+}
+
+static void light_hold(void) {
+  light_enable(true);
+  if (!s_light_timer || !app_timer_reschedule(s_light_timer, LIGHT_MAX_MS)) {
+    s_light_timer = app_timer_register(LIGHT_MAX_MS, light_auto, NULL);
+  }
+}
+
+static void light_release(void) {
+  if (s_light_timer) {
+    app_timer_cancel(s_light_timer);
+    s_light_timer = NULL;
+  }
+  light_enable(false);
 }
 
 static void reset(void) {
@@ -144,6 +167,7 @@ bool cam_handle_message(DictionaryIterator *iter) {
 }
 
 static void select_click(ClickRecognizerRef rec, void *ctx) {
+  light_hold();
   request();
 }
 
@@ -156,6 +180,14 @@ static void window_load(Window *window) {
   s_canvas = layer_create(layer_get_bounds(root));
   layer_set_update_proc(s_canvas, draw);
   layer_add_child(root, s_canvas);
+}
+
+static void window_appear(Window *window) {
+  light_hold();
+}
+
+static void window_disappear(Window *window) {
+  light_release();
 }
 
 static void window_unload(Window *window) {
@@ -171,6 +203,8 @@ void cam_push(int index, const char *name) {
     window_set_click_config_provider(s_window, click_config);
     window_set_window_handlers(s_window, (WindowHandlers) {
       .load = window_load,
+      .appear = window_appear,
+      .disappear = window_disappear,
       .unload = window_unload,
     });
   }

@@ -51,7 +51,8 @@ FGC_TYPES = {"Verda": "g", "Blava": "b", "Vermella": "r", "Negra": "k"}
 
 def parse_pirineu365(text, src=None):
     d = json.loads(text)["data"]
-    if not (d.get("is_winter") and d.get("report_type") == "Snowreport"):
+    # winter report types seen: "Snowreport" (Feb 2026), "Infoneu" (Dec 2026); summer is "Infostiu"
+    if not d.get("is_winter") or d.get("report_type") == "Infostiu":
         return report("pirineu365", False, date=d.get("updated"))  # summer mode: no ski data
     col = {}
     for item in (d.get("skislopes") or {}).get("items") or []:
@@ -62,9 +63,10 @@ def parse_pirineu365(text, src=None):
             counts[1] += 1
     snow = d.get("snow") or {}
     depth = [snow["min"], snow["max"]] if snow.get("max") is not None else None
-    return report("pirineu365", bool(d.get("is_open")), pair((d.get("skilifts") or {}).get("stats")),
-                  pair((d.get("skislopes") or {}).get("stats")), col, pair(d.get("kilometers")), depth,
-                  d.get("updated"))
+    slopes = pair((d.get("skislopes") or {}).get("stats"))
+    is_open = bool(d.get("is_open") and slopes and slopes[0])  # is_open is true before any slope opens
+    return report("pirineu365", is_open, pair((d.get("skilifts") or {}).get("stats")), slopes, col,
+                  pair(d.get("kilometers")), depth, d.get("updated"))
 
 
 LUMIPLAN_COLOURS = {"GREEN": "g", "BLUE": "b", "RED": "r", "BLACK": "k"}
