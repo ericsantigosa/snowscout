@@ -178,11 +178,11 @@ static void draw_open_row(GContext *ctx, const Layer *cell, const Resort *r, boo
     return;
   }
   int today = time(NULL) / SECONDS_PER_DAY;
-  if (r->rep == REP_CLOSED && r->opens > today) {
+  if (r->rep == REP_CLOSED && r->opens) {  // a passed date means the opening was postponed
     time_t noon = (time_t)r->opens * SECONDS_PER_DAY + SECONDS_PER_DAY / 2;
     char day[16];
     strftime(day, sizeof(day), "%a %d %b", localtime(&noon));
-    snprintf(line, sizeof(line), "opens %s", day);
+    snprintf(line, sizeof(line), "%s %s", r->opens > today ? "opens" : "was due", day);
   } else if (r->rep == REP_OPEN && r->lifts[1] != NO_COUNT) {
     snprintf(line, sizeof(line), "lifts %d/%d", r->lifts[0], r->lifts[1]);
   } else {
